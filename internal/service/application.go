@@ -47,23 +47,35 @@ func (a *Application) Submit(target, observer string, requested int) (domain.Obs
 }
 func (a *Application) Inspect(id string) (domain.Observation, error) { return a.repo.Get(id) }
 func (a *Application) AddFrame(id string, exposure int, filter, checksum string) (domain.Observation, error) {
-	item, err := a.repo.Get(id)
-	if err != nil {
-		return item, err
+	const maxAttempts = 16
+	for attempt := 0; ; attempt++ {
+		item, err := a.repo.Get(id)
+		if err != nil {
+			return item, err
+		}
+		updated, frame, err := a.ingest.AcceptFrame(item, exposure, filter, checksum)
+		if err != nil {
+			return item, err
+		}
+		updated.UpdatedAt = a.clock.Now()
+		updated.Events = append(updated.Events, a.events.FrameAdded(updated.UpdatedAt, frame.ID, updated.FrameCount()))
+		// Keep the revision observed before ingest so the repository can decide
+		// whether this capture was based on a current snapshot.
+		err = a.repo.PersistCapture(updated, updated.CaptureRevision)
+		if err == nil {
+			a.metrics.Frames.Add(1)
+			return updated, nil
+		}
+		if !errorsx.IsConflict(err) {
+			return item, err
+		}
+		// A concurrent capture persisted first. Re-read the latest state and
+		// retry the append so this successful capture is never lost. Give up
+		// only after bounded contention to avoid spinning under pathology.
+		if attempt >= maxAttempts-1 {
+			return item, err
+		}
 	}
-	updated, frame, err := a.ingest.AcceptFrame(item, exposure, filter, checksum)
-	if err != nil {
-		return item, err
-	}
-	updated.UpdatedAt = a.clock.Now()
-	updated.Events = append(updated.Events, a.events.FrameAdded(updated.UpdatedAt, frame.ID, updated.FrameCount()))
-	// Keep the revision observed before ingest so the repository can decide
-	// whether this capture was based on a current snapshot.
-	if err := a.repo.PersistCapture(updated, updated.CaptureRevision); err != nil {
-		return item, err
-	}
-	a.metrics.Frames.Add(1)
-	return updated, nil
 }
 func (a *Application) Review(id, reviewer, decision, note string) (domain.Observation, error) {
 	item, err := a.repo.Get(id)

@@ -46,10 +46,11 @@ func (r *MemoryRepository) PersistCapture(item domain.Observation, observedRevis
 	if !ok {
 		return errorsx.ErrNotFound
 	}
-	// A stale snapshot is silently treated as already persisted.  Two capture
-	// requests that read the same revision therefore let the later frame vanish.
+	// A stale snapshot means another capture persisted since this one was
+	// read. Surface a conflict so the caller can re-read the latest state
+	// and retry the append rather than silently dropping the new frame.
 	if current.CaptureRevision >= observedRevision {
-		return nil
+		return errorsx.ErrConflict
 	}
 	r.items[item.ID] = item.Clone()
 	return nil
