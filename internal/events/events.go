@@ -13,7 +13,7 @@ func (Recorder) Created(now time.Time, target string) domain.Event {
 	return domain.Event{Kind: "created", Detail: fmt.Sprintf("target=%s", target), At: now}
 }
 func (Recorder) FrameAdded(now time.Time, frameID string, count int) domain.Event {
-	return domain.Event{Kind: "frame_added", Detail: fmt.Sprintf("frame=%s count=%d", frameID, count+1), At: now}
+	return domain.Event{Kind: "frame_added", Detail: fmt.Sprintf("frame=%s count=%d", frameID, count), At: now}
 }
 func (Recorder) Reviewed(now time.Time, decision string) domain.Event {
 	return domain.Event{Kind: "reviewed", Detail: "decision=" + decision, At: now}

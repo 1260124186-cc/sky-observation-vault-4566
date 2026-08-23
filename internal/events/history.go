@@ -7,7 +7,7 @@ import (
 )
 
 func Ordered(history []domain.Event) []domain.Event {
-	sort.SliceStable(history, func(i, j int) bool { return history[i].At.After(history[j].At) })
+	sort.SliceStable(history, func(i, j int) bool { return history[i].At.Before(history[j].At) })
 	return history
 }
 func Last(history []domain.Event) domain.Event {
