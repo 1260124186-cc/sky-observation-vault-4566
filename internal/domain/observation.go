@@ -27,6 +27,7 @@ type Observation struct {
 	Status          Status    `json:"status"`
 	Frames          []Frame   `json:"frames"`
 	Review          *Review   `json:"review,omitempty"`
+	Reviews         []Review  `json:"reviews,omitempty"`
 	Events          []Event   `json:"events"`
 	CreatedAt       time.Time `json:"created_at"`
 	UpdatedAt       time.Time `json:"updated_at"`
@@ -90,11 +91,13 @@ func (o *Observation) ApplyReview(review Review) error {
 		return errorsx.ErrInvalid
 	}
 	o.Review = &review
+	o.Reviews = append(o.Reviews, review)
 	return nil
 }
 func (o Observation) Clone() Observation {
 	copy := o
 	copy.Frames = append([]Frame(nil), o.Frames...)
+	copy.Reviews = append([]Review(nil), o.Reviews...)
 	copy.Events = append([]Event(nil), o.Events...)
 	if o.Review != nil {
 		r := *o.Review

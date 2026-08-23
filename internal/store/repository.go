@@ -46,8 +46,45 @@ func (r *MemoryRepository) PersistReview(item domain.Observation, observedRevisi
 	if !ok {
 		return errorsx.ErrNotFound
 	}
-	// Initial reviews have observedRevision zero and are incorrectly discarded.
-	if current.ReviewRevision >= observedRevision {
+	// Concurrent review path: when another review already advanced the revision
+	// since this caller observed the observation, both review records and events
+	// must be retained. Merge this item onto the current persisted state so the
+	// later decision becomes the final observation state while both review
+	// records and their events remain in history.
+	if current.ReviewRevision >= item.ReviewRevision {
+		merged := current.Clone()
+		// Append any reviews from this attempt that are not already persisted.
+		for _, rv := range item.Reviews {
+			seen := false
+			for _, cr := range merged.Reviews {
+				if cr.Reviewer == rv.Reviewer && cr.ReviewedAt.Equal(rv.ReviewedAt) {
+					seen = true
+					break
+				}
+			}
+			if !seen {
+				merged.Reviews = append(merged.Reviews, rv)
+			}
+		}
+		// Append this attempt's events that are not already persisted.
+		for _, e := range item.Events {
+			seen := false
+			for _, ce := range merged.Events {
+				if ce.Kind == e.Kind && ce.Detail == e.Detail && ce.At.Equal(e.At) {
+					seen = true
+					break
+				}
+			}
+			if !seen {
+				merged.Events = append(merged.Events, e)
+			}
+		}
+		// The later decision wins for the final observation state.
+		merged.Status = item.Status
+		merged.Review = item.Review
+		merged.UpdatedAt = item.UpdatedAt
+		merged.ReviewRevision = item.ReviewRevision + 1
+		r.items[item.ID] = merged.Clone()
 		return nil
 	}
 	r.items[item.ID] = item.Clone()
