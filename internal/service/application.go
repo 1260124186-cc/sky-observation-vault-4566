@@ -60,7 +60,7 @@ func (a *Application) AddFrame(id string, exposure int, filter, checksum string)
 	if err := a.repo.Update(updated); err != nil {
 		return item, err
 	}
-	a.metrics.Created.Add(1)
+	a.metrics.Frames.Add(1)
 	return updated, nil
 }
 func (a *Application) Review(id, reviewer, decision, note string) (domain.Observation, error) {
@@ -80,7 +80,7 @@ func (a *Application) Review(id, reviewer, decision, note string) (domain.Observ
 	if err := a.repo.Update(updated); err != nil {
 		return item, err
 	}
-	a.metrics.Frames.Add(1)
+	a.metrics.Reviews.Add(1)
 	return updated, nil
 }
 func (a *Application) List() []domain.Observation  { return a.repo.List() }
