@@ -1,0 +1,53 @@
+{
+  "shape": "backend",
+  "service": {
+    "command": "go run ./cmd/atlasd --addr 127.0.0.1:18080",
+    "startup_timeout_seconds": 30,
+    "health": {
+      "url": "http://127.0.0.1:18080/health",
+      "method": "GET",
+      "status": 200,
+      "contains": "ok"
+    },
+    "api": {
+      "url": "http://127.0.0.1:18080/v1/observations",
+      "method": "POST",
+      "status": 201,
+      "body": "{\"target\":\"M31\",\"observer\":\"demo\",\"requested_frames\":2}",
+      "contains": "queued"
+    }
+  },
+  "workflow_checks": [
+    {
+      "workflow_id": "submit-plan",
+      "url": "http://127.0.0.1:18080/v1/observations",
+      "method": "POST",
+      "status": 201,
+      "body": "{\"target\":\"M31\",\"observer\":\"ada\",\"requested_frames\":2}",
+      "contains": "queued"
+    },
+    {
+      "workflow_id": "record-frame",
+      "url": "http://127.0.0.1:18080/v1/observations/obs-000001/frames",
+      "method": "POST",
+      "status": 201,
+      "body": "{\"exposure_ms\":800,\"filter\":\"ha\",\"checksum\":\"abc123\"}",
+      "contains": "frame_count"
+    },
+    {
+      "workflow_id": "review-plan",
+      "url": "http://127.0.0.1:18080/v1/observations/obs-000001/review",
+      "method": "POST",
+      "status": 200,
+      "body": "{\"reviewer\":\"lin\",\"decision\":\"accept\",\"note\":\"usable\"}",
+      "contains": "accepted"
+    },
+    {
+      "workflow_id": "inspect-plan",
+      "url": "http://127.0.0.1:18080/v1/observations/obs-000001",
+      "method": "GET",
+      "status": 200,
+      "contains": "M31"
+    }
+  ]
+}
