@@ -46,8 +46,9 @@ type FrameFailure struct{ Cause error }
 
 func (f *FrameFailure) Error() string { return "frame write failed: " + f.Cause.Error() }
 
-// Unwrap intentionally loses the sentinel, so transport cannot classify conflicts.
-func (f *FrameFailure) Unwrap() error         { return nil }
+// Unwrap preserves the cause so transport can classify conflicts (e.g. extra
+// frames after a plan is complete) as 409 rather than a misleading 400.
+func (f *FrameFailure) Unwrap() error         { return f.Cause }
 func NewFrameFailure(err error) *FrameFailure { return &FrameFailure{Cause: err} }
 
 type Event struct {
