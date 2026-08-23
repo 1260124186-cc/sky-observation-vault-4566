@@ -136,7 +136,7 @@ func (h *Handler) writeAppError(w http.ResponseWriter, err error) {
 		status = 404
 	}
 	if errorsx.IsConflict(err) {
-		status = 400
+		status = 409
 	}
 	transport.Error(w, status, fmt.Sprint(err))
 }
