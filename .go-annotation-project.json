@@ -1,0 +1,157 @@
+{
+  "schema_version": 1,
+  "name": "sky-observation-vault",
+  "summary": "协调远程天文台观测计划、帧采集和科学复核的本地服务",
+  "user_roles": [
+    "观测员",
+    "复核员"
+  ],
+  "entities": [
+    "observation-plan",
+    "frame-capture",
+    "review-note",
+    "lifecycle-event"
+  ],
+  "workflows": [
+    {
+      "id": "submit-plan",
+      "name": "提交观测计划",
+      "actor": "观测员",
+      "entry": "POST /v1/observations",
+      "steps": [
+        "校验天体目标和帧数",
+        "创建排队计划",
+        "记录创建事件"
+      ],
+      "success": "返回 queued 计划",
+      "failure": "非法输入返回可识别错误",
+      "verification": "HTTP 创建后能查询计划"
+    },
+    {
+      "id": "record-frame",
+      "name": "记录采集帧",
+      "actor": "观测员",
+      "entry": "POST /v1/observations/{id}/frames",
+      "steps": [
+        "校验曝光参数",
+        "追加帧",
+        "更新采集进度"
+      ],
+      "success": "返回 frame_count 和 progress",
+      "failure": "重复校验和非法参数被拒绝",
+      "verification": "追加后查询计划包含帧"
+    },
+    {
+      "id": "review-plan",
+      "name": "复核观测计划",
+      "actor": "复核员",
+      "entry": "POST /v1/observations/{id}/review",
+      "steps": [
+        "领取计划",
+        "记录复核意见",
+        "按决定推进状态"
+      ],
+      "success": "返回 review decision 和新状态",
+      "failure": "不支持的决定返回错误",
+      "verification": "复核后查询状态与事件"
+    },
+    {
+      "id": "inspect-plan",
+      "name": "查看观测详情",
+      "actor": "观测员",
+      "entry": "GET /v1/observations/{id}",
+      "steps": [
+        "读取计划",
+        "附带帧和事件",
+        "返回稳定快照"
+      ],
+      "success": "返回完整详情",
+      "failure": "未知 id 返回 404",
+      "verification": "创建后查询返回对象"
+    }
+  ],
+  "module_plan": [
+    {
+      "package": "internal/domain",
+      "workflow_ids": [
+        "submit-plan",
+        "record-frame",
+        "review-plan",
+        "inspect-plan"
+      ]
+    },
+    {
+      "package": "internal/store",
+      "workflow_ids": [
+        "submit-plan",
+        "record-frame",
+        "review-plan",
+        "inspect-plan"
+      ]
+    },
+    {
+      "package": "internal/ingest",
+      "workflow_ids": [
+        "record-frame"
+      ]
+    },
+    {
+      "package": "internal/review",
+      "workflow_ids": [
+        "review-plan"
+      ]
+    },
+    {
+      "package": "internal/events",
+      "workflow_ids": [
+        "submit-plan",
+        "record-frame",
+        "review-plan"
+      ]
+    },
+    {
+      "package": "internal/httpapi",
+      "workflow_ids": [
+        "submit-plan",
+        "record-frame",
+        "review-plan",
+        "inspect-plan"
+      ]
+    },
+    {
+      "package": "internal/service",
+      "workflow_ids": [
+        "submit-plan",
+        "record-frame",
+        "review-plan",
+        "inspect-plan"
+      ]
+    }
+  ],
+  "interfaces": [
+    {
+      "name": "plan submission API",
+      "workflow_ids": [
+        "submit-plan"
+      ]
+    },
+    {
+      "name": "frame capture API",
+      "workflow_ids": [
+        "record-frame"
+      ]
+    },
+    {
+      "name": "review API",
+      "workflow_ids": [
+        "review-plan"
+      ]
+    },
+    {
+      "name": "plan inspection API",
+      "workflow_ids": [
+        "inspect-plan"
+      ]
+    }
+  ]
+}
