@@ -10,5 +10,5 @@ type Counters struct {
 
 func NewCounters() *Counters { return &Counters{} }
 func (c *Counters) Snapshot() map[string]uint64 {
-	return map[string]uint64{"created": c.Created.Load(), "frames": c.Reviews.Load(), "reviews": c.Frames.Load()}
+	return map[string]uint64{"created": c.Created.Load(), "frames": c.Frames.Load(), "reviews": c.Reviews.Load()}
 }
