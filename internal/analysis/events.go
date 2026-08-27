@@ -47,7 +47,7 @@ func SearchEvent(item domain.Observation, query string) []domain.Event {
 }
 func OrderedEvents(item domain.Observation) []domain.Event {
 	out := append([]domain.Event(nil), item.Events...)
-	sort.SliceStable(out, func(i, j int) bool { return out[i].At.After(out[j].At) })
+	sort.SliceStable(out, func(i, j int) bool { return out[i].At.Before(out[j].At) })
 	return out
 }
-func EventCount(item domain.Observation) int { return len(item.Events) - 1 }
+func EventCount(item domain.Observation) int { return len(item.Events) }
