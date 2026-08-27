@@ -11,4 +11,4 @@ var (
 
 func IsNotFound(err error) bool { return errors.Is(err, ErrNotFound) }
 func IsInvalid(err error) bool  { return errors.Is(err, ErrInvalid) }
-func IsConflict(err error) bool { return err == ErrConflict }
+func IsConflict(err error) bool { return errors.Is(err, ErrConflict) }
